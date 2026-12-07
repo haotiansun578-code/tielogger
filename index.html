@@ -170,6 +170,25 @@
   .logo{width:30px; height:30px; border-radius:8px; margin-right:9px; display:block;}
   header h1{display:flex; align-items:center;}
 
+  .status-row{display:flex; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;}
+  .status-row .lbl{font-size:13.5px; color:var(--muted); font-weight:700;}
+  .status-row .sleep-ctl{display:flex; align-items:center; gap:4px;}
+  .status-row .sleep-ctl button{width:36px; height:36px; border-radius:10px; background:var(--chip); font-size:17px; font-weight:800;}
+  .status-row .sleep-ctl span{min-width:46px; text-align:center; font-weight:800; font-size:15px;}
+  .status-row .mood{display:flex; gap:4px;}
+  .status-row .mood button{width:42px; height:36px; border-radius:10px; background:var(--chip); font-size:17px;}
+  .status-row .mood button[aria-pressed="true"]{background:var(--accent);}
+  .stats{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px;}
+  .stats h3{font-size:13px; color:var(--muted); font-weight:700; margin-bottom:10px;}
+  .stats h3 small{font-weight:400; opacity:.8;}
+  .vol-grid{display:flex; flex-wrap:wrap; gap:7px;}
+  .vol-grid span{background:var(--chip); border-radius:999px; padding:6px 11px; font-size:13px; font-weight:700;}
+  .vol-grid span b{font-weight:800;}
+  .wstat{display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;}
+  .wstat .pill{background:var(--chip); border-radius:10px; padding:7px 11px; font-size:13px;}
+  .wstat .pill b{font-weight:800;}
+  .wchart{display:block; width:100%; height:auto; margin-top:2px;}
+
   .modal{position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center;
     justify-content:center; padding:20px; z-index:10;}
   .modal .box{background:var(--surface); border-radius:16px; padding:18px; width:100%; max-width:480px;}
@@ -203,6 +222,14 @@
       <label for="bw">今日晨重（可选）</label>
       <input id="bw" class="num" type="number" step="0.1" inputmode="decimal" placeholder="kg">
     </div>
+    <div class="status-row">
+      <span class="lbl">😴 睡眠</span>
+      <div class="sleep-ctl"><button id="sl-minus" aria-label="减睡眠">−</button><span id="sl-val" class="num">–</span><button id="sl-plus" aria-label="加睡眠">＋</button></div>
+      <span class="lbl">状态</span>
+      <div class="mood" id="mood">
+        <button data-m="差" aria-pressed="false">😣</button><button data-m="一般" aria-pressed="false">😐</button><button data-m="好" aria-pressed="false">😊</button>
+      </div>
+    </div>
     <div id="exlist"></div>
   </section>
 
@@ -231,6 +258,7 @@
   </section>
 
   <section id="view-hist" hidden>
+    <div id="stats"></div>
     <div class="hist-tools">
       <button id="btn-csv">复制全部 CSV</button>
       <button id="btn-pair">复制上次打卡</button>
@@ -347,6 +375,14 @@
   [state.foods, state.diet.items].concat(state.dietHist.map(function(d){ return d.items; })).forEach(function(list){
     (list || []).forEach(function(x){ if(x.c == null) x.c = 0; if(x.f == null) x.f = 0; });
   });
+  if(!state.weights) state.weights = [];
+  if(!state.status) state.status = {};
+  // 从历史晨重迁移出体重时间线（按日期去重）
+  if(!state.weights.length){
+    var byD = {};
+    state.history.forEach(function(h){ if(h.bw) byD[h.date] = h.bw; });
+    state.weights = Object.keys(byD).map(function(d){ return {d: d, w: byD[d]}; });
+  }
   var cur = 0;
   var done = {};
   state.days.forEach(function(d){ done[d.id] = []; });
@@ -376,6 +412,22 @@
     }catch(e){ fallback(); }
   }
 
+  // ---------- 统计工具 ----------
+  function parseD(s){ return new Date(String(s).replace(/-/g, "/")); }
+  function daysAgo(n){ var d = new Date(); d.setDate(d.getDate()-n); return fmtDate(d); }
+  var MUSCLE_MAP = [
+    ["腿屈伸","腿"],["腿弯举","臀腘"],["臀","臀腘"],["硬拉","臀腘"],["罗马尼亚","臀腘"],
+    ["深蹲","腿"],["腿举","腿"],["蹬腿","腿"],["哈克","腿"],["弓步","腿"],["箭步","腿"],
+    ["卧推","胸"],["夹胸","胸"],["飞鸟","胸"],["俯卧撑","胸"],["胸","胸"],
+    ["下拉","背"],["划船","背"],["引体","背"],["直臂下压","背"],["高位","背"],
+    ["推肩","肩"],["肩推","肩"],["侧平举","肩"],["面拉","肩"],["耸肩","肩"],
+    ["弯举","手臂"],["臂屈伸","手臂"],["下压","手臂"],["腕","手臂"]
+  ];
+  function muscleOf(n){
+    for(var i=0;i<MUSCLE_MAP.length;i++){ if(n.indexOf(MUSCLE_MAP[i][0]) >= 0) return MUSCLE_MAP[i][1]; }
+    return "其他";
+  }
+
   // ---------- 打卡文本 ----------
   function fmtSets(sets){
     var same = sets.every(function(s){ return s.w===sets[0].w && s.r===sets[0].r; });
@@ -384,6 +436,14 @@
   }
   function buildText(entry){
     var lines = ["### "+entry.date+" · "+entry.dayName];
+    var st = state.status[entry.date];
+    if(st){
+      var sl = [];
+      if(st.sleep) sl.push("睡眠"+st.sleep+"h");
+      if(st.mood) sl.push("状态"+st.mood);
+      if(sl.length) lines.push("- "+sl.join(" · "));
+      if(st.sleep && st.sleep < 7 && entry.dayName.indexOf("腿") >= 0) lines.push("⚠ 睡眠<7h，腿日按 RPE 上限-1 执行（重量保守）");
+    }
     entry.entries.forEach(function(e){
       var s = e.bw ? "自重×"+e.sets[0].r+"×"+e.sets.length : fmtSets(e.sets);
       lines.push("- "+e.n+" "+s);
@@ -545,10 +605,18 @@
       state.last[e.n] = {w: e.bw?null:e.sets[e.sets.length-1].w, r: e.sets[e.sets.length-1].r,
         sets: e.sets.length, bw: e.bw, date: entry.date};
     });
+    if(entry.bw){
+      state.weights = state.weights.filter(function(x){ return x.d !== entry.date; });
+      state.weights.push({d: entry.date, w: entry.bw});
+    }
     persist();
     done[d.id] = [];
     $("bw").value = "";
     renderEx(); renderHist();
+    var st = state.status[entry.date];
+    if(st && st.sleep && st.sleep < 7 && d.name.indexOf("腿") >= 0){
+      setTimeout(function(){ toast("😴 睡眠<7h — 腿日重量保守一档"); }, 2400);
+    }
     copyText(buildText(entry), "已保存 ✓ 打卡文本已复制 — 去发给你的教练");
   });
 
@@ -593,6 +661,88 @@
     copyText(buildText(state.history[0]), "已复制上次打卡 ✓");
   });
 
+  // ---------- 状态（睡眠/主观） ----------
+  function renderStatus(){
+    var st = state.status[fmtDate(new Date())] || {};
+    $("sl-val").textContent = st.sleep ? st.sleep+"h" : "–";
+    $("mood").querySelectorAll("button").forEach(function(b){
+      b.setAttribute("aria-pressed", b.dataset.m === st.mood);
+    });
+  }
+  $("sl-minus").addEventListener("click", function(){
+    var t = fmtDate(new Date());
+    var st = state.status[t] = state.status[t] || {};
+    st.sleep = Math.max(3, Math.round(((st.sleep || 8) - 0.5)*10)/10);
+    persist(); renderStatus();
+  });
+  $("sl-plus").addEventListener("click", function(){
+    var t = fmtDate(new Date());
+    var st = state.status[t] = state.status[t] || {};
+    st.sleep = Math.min(13, Math.round(((st.sleep || 7.5) + 0.5)*10)/10);
+    persist(); renderStatus();
+  });
+  $("mood").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-m]"); if(!b) return;
+    var t = fmtDate(new Date());
+    var st = state.status[t] = state.status[t] || {};
+    st.mood = (st.mood === b.dataset.m) ? null : b.dataset.m;
+    persist(); renderStatus();
+  });
+
+  // ---------- 本周容量 + 体重趋势 ----------
+  function renderStats(){
+    var cutoff = daysAgo(7);
+    var vol = {};
+    state.history.forEach(function(h){
+      if(h.date < cutoff) return;
+      h.entries.forEach(function(e){
+        var m = muscleOf(e.n);
+        vol[m] = (vol[m] || 0) + e.sets.length;
+      });
+    });
+    var ORDER = ["胸","背","腿","臀腘","肩","手臂","其他"];
+    var vhtml = ORDER.filter(function(m){ return vol[m]; }).map(function(m){
+      return "<span>"+m+" <b class='num'>"+vol[m]+"</b> 组</span>";
+    }).join("") || "<span>最近 7 天还没有训练</span>";
+    var ws = state.weights.slice().sort(function(a,b){ return a.d < b.d ? -1 : 1; });
+    var last = ws[ws.length-1];
+    var wline = "";
+    if(ws.length >= 2){
+      var base = null;
+      for(var i = ws.length-2; i >= 0; i--){ if(ws[i].d <= daysAgo(5)){ base = ws[i]; break; } }
+      if(base && base.w !== last.w){
+        var ddays = Math.max(1, Math.round((parseD(last.d) - parseD(base.d)) / 86400000));
+        var pct = (base.w - last.w) / base.w * 7 / ddays * 100;
+        var tag = (pct >= 0.5 && pct <= 1.0) ? "✓ 理想" : (pct < 0.5 ? "偏慢" : "⚠ 偏快");
+        wline = '<div class="pill">周速率 <b class="num">'+pct.toFixed(2)+'%/周</b> '+tag+"</div>";
+      }
+    }
+    var chart = ws.length >= 2 ? weightChart(ws.slice(-30)) : "";
+    $("stats").innerHTML =
+      '<div class="stats"><h3>📊 最近 7 天训练容量 <small>（维持目标：每肌群 10–16 组）</small></h3><div class="vol-grid">'+vhtml+"</div></div>"+
+      '<div class="stats"><h3>⚖️ 体重趋势</h3><div class="wstat">'+
+        (last ? '<div class="pill">最新 <b class="num">'+last.w+'</b> kg · '+last.d+"</div>" : '<div class="pill">还没有体重 — 练 tab 顶部填「今日晨重」</div>')+
+        wline+"</div>"+chart+"</div>";
+  }
+  function weightChart(ws){
+    var W = 300, H = 84, pad = 6;
+    var vals = ws.map(function(x){ return x.w; });
+    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    if(max - min < 0.5) max = min + 0.5;
+    var pts = ws.map(function(x, i){
+      var px = pad + i * (W - 2*pad) / (ws.length - 1);
+      var py = pad + (max - x.w) / (max - min) * (H - 2*pad - 12);
+      return px.toFixed(1)+","+py.toFixed(1);
+    });
+    var area = pad+","+H+" "+pts.join(" ")+" "+(W-pad)+","+H;
+    return '<svg class="wchart" viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" aria-hidden="true">'+
+      '<polygon points="'+area+'" fill="var(--accent)" opacity=".12"/>'+
+      '<polyline points="'+pts.join(" ")+'" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>'+
+      '<text x="'+pad+'" y="'+(H-1)+'" font-size="9" fill="var(--muted)">'+min.toFixed(1)+"</text>"+
+      '<text x="'+(W-pad)+'" y="'+(H-1)+'" font-size="9" fill="var(--muted)" text-anchor="end">'+ws[ws.length-1].w.toFixed(1)+"</text>"+
+    "</svg>";
+  }
+
   // ---------- 标签页 / 弹窗 ----------
   function switchTab(which){
     $("tab-log").setAttribute("aria-selected", which === "log");
@@ -602,7 +752,7 @@
     $("view-diet").hidden = which !== "diet";
     $("view-hist").hidden = which !== "hist";
     $("bar").hidden = which !== "log";
-    if(which === "hist") renderHist();
+    if(which === "hist"){ renderHist(); renderStats(); }
     if(which === "diet") renderDiet();
   }
   $("tab-log").addEventListener("click", function(){ switchTab("log"); });
@@ -750,7 +900,7 @@
   // ---------- 启动 ----------
   $("today").textContent = fmtDate(new Date());
   rollDiet();
-  renderChips(); renderEx(); renderHist(); renderDiet();
+  renderChips(); renderEx(); renderHist(); renderDiet(); renderStatus();
 })();
 </script>
 <script>
