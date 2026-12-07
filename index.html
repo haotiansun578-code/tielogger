@@ -136,7 +136,7 @@
   .empty{color:var(--muted); text-align:center; padding:48px 0; font-size:14px;}
 
   .daytype{display:flex; gap:8px; margin-bottom:12px;}
-  .daytype button{flex:1; padding:12px; border-radius:12px; background:var(--chip); color:var(--muted); font-weight:700; font-size:14.5px; transition:background .15s,color .15s;}
+  .daytype button{flex:1; padding:12px 4px; border-radius:12px; background:var(--chip); color:var(--muted); font-weight:700; font-size:13.5px; transition:background .15s,color .15s;}
   .daytype button[aria-pressed="true"]{background:var(--accent); color:#fff;}
   .targets{display:flex; gap:8px; margin-bottom:12px;}
   .targets .t{flex:1; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px 6px; text-align:center;}
@@ -206,8 +206,9 @@
 
   <section id="view-diet" hidden>
     <div class="daytype" id="daytype">
-      <button data-dt="train" aria-pressed="true">🏋️ 训练日 · 高碳</button>
-      <button data-dt="rest" aria-pressed="false">🛌 休息日 · 低碳</button>
+      <button data-dt="high" aria-pressed="false">🦵 腿日 · 高碳</button>
+      <button data-dt="mid" aria-pressed="true">🏋️ 训练日 · 中碳</button>
+      <button data-dt="low" aria-pressed="false">🛌 休息日 · 低碳</button>
     </div>
     <div class="targets" id="diet-targets"></div>
     <div class="totalbar" id="diet-total"></div>
@@ -257,11 +258,14 @@
   var KEY = "tielogger.v1";
   var STEP_W = 2.5;
 
-  // 碳循环目标 — 由 工具\计算.py cycle 生成（2026-12-07，体重 76.5kg）
+  // 碳循环目标 — 由 工具\计算.py cycle 生成（2026-12-07 修订：三档碳水，蛋白/脂肪恒定）
+  // 高碳=腿日(最重) / 中碳=其他训练日 / 低碳=休息日；每天蛋白 153g、脂肪 61g，只动碳水
   var TGT = {
-    train: { kcal: 2330, pro: 153, fat: 57, carb: 301 },
-    rest:  { kcal: 1770, pro: 153, fat: 76, carb: 118 }
+    high: { kcal: 2440, pro: 153, fat: 61, carb: 321 },
+    mid:  { kcal: 2230, pro: 153, fat: 61, carb: 268 },
+    low:  { kcal: 1740, pro: 153, fat: 61, carb: 145 }
   };
+  var DT_NAME = { high: "腿日·高碳", mid: "训练日·中碳", low: "休息日·低碳" };
   var FOOD_SEED = [
     {n:"鸡蛋", per:"1个", kcal:75, pro:6, ic:"🥚"},
     {n:"鸡胸肉", per:"100g", kcal:133, pro:31, ic:"🍗"},
@@ -332,7 +336,9 @@
   if(!state.foods) state.foods = FOOD_SEED.slice();
   if(!state.diet) state.diet = {date:"", items:[]};
   if(!state.dietHist) state.dietHist = [];
-  if(!state.dayType) state.dayType = "train";
+  if(state.dayType === "train") state.dayType = "mid";   // 旧数据迁移
+  if(state.dayType === "rest") state.dayType = "low";
+  if(!state.dayType) state.dayType = "mid";
   var cur = 0;
   var done = {};
   state.days.forEach(function(d){ done[d.id] = []; });
@@ -610,7 +616,7 @@
     var today = fmtDate(new Date());
     if(state.diet.date && state.diet.date !== today){
       if(state.diet.items.length){
-        state.dietHist.unshift({date: state.diet.date, dayType: state.diet.dayType || "train", items: state.diet.items});
+        state.dietHist.unshift({date: state.diet.date, dayType: state.diet.dayType || "mid", items: state.diet.items});
         if(state.dietHist.length > 60) state.dietHist.length = 60;
       }
       state.diet = {date: today, dayType: state.dayType, items: []};
@@ -630,7 +636,7 @@
     $("diet-targets").innerHTML =
       '<div class="t"><b class="num">'+t.kcal+'</b><span>🔥 热量kcal</span></div>'+
       '<div class="t"><b class="num">'+t.pro+'g</b><span>🥩 蛋白</span></div>'+
-      '<div class="t"><b class="num">'+t.carb+'g</b><span>🍚 碳水·'+(state.dayType==="train"?"高":"低")+'</span></div>'+
+      '<div class="t"><b class="num">'+t.carb+'g</b><span>🍚 碳水·'+({high:"高",mid:"中",low:"低"}[state.dayType])+'</span></div>'+
       '<div class="t"><b class="num">'+t.fat+'g</b><span>🥑 脂肪</span></div>';
     var kpct = Math.min(100, Math.round(s.kcal/t.kcal*100));
     var ppct = Math.min(100, Math.round(s.pro/t.pro*100));
@@ -658,7 +664,7 @@
   }
   function buildDietText(){
     var t = TGT[state.dayType], s = dietSums(state.diet.items);
-    var lines = ["### "+state.diet.date+" · 饮食（"+(state.dayType==="train"?"训练日·高碳":"休息日·低碳")+"）"];
+    var lines = ["### "+state.diet.date+" · 饮食（"+(DT_NAME[state.dayType] || state.dayType)+"）"];
     ["早","午","晚","加餐"].forEach(function(sl){
       var its = state.diet.items.filter(function(x){ return x.slot === sl; });
       if(!its.length) return;
