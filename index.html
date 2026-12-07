@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F4F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>铁馆日志</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --ground:#F4F4F6; --surface:#FFFFFF; --ink:#191C20; --muted:#5B6470;
+    --line:#D9DDE3; --accent:#D9480F; --accent-soft:#FBE9DF; --chip:#ECEEF1; --ok:#2B8A3E;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ground:#121417; --surface:#1B1E23; --ink:#E9ECEF; --muted:#98A2AD;
+      --line:#2C3138; --accent:#FF6B2C; --accent-soft:#2A2119; --chip:#23272E; --ok:#51CF66;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#121417; --surface:#1B1E23; --ink:#E9ECEF; --muted:#98A2AD;
+    --line:#2C3138; --accent:#FF6B2C; --accent-soft:#2A2119; --chip:#23272E; --ok:#51CF66;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    background:var(--ground); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:16px; line-height:1.5;
+    padding-block:16px; padding-inline:16px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:560px; margin:0 auto; padding-bottom:110px;}
+  .num{font-family:Archivo,"Segoe UI",ui-sans-serif,sans-serif; font-variant-numeric:tabular-nums;}
+  button{font:inherit; color:inherit; background:none; border:none; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none;}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){ *{transition:none!important; animation:none!important;} }
+
+  header{display:flex; align-items:baseline; gap:10px; padding-block:4px 14px;}
+  header h1{font-size:19px; font-weight:800; letter-spacing:.02em;}
+  header .date{margin-left:auto; color:var(--muted); font-size:14px;}
+
+  .tabs{display:flex; gap:4px; background:var(--chip); border-radius:12px; padding:4px; margin-bottom:14px;}
+  .tabs button{flex:1; padding:10px 0; border-radius:9px; color:var(--muted); font-weight:600; transition:background .15s;}
+  .tabs button[aria-selected="true"]{background:var(--surface); color:var(--ink);}
+
+  .chips{display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chips button{
+    flex:0 0 auto; padding:11px 18px; border-radius:999px; background:var(--chip);
+    color:var(--muted); font-weight:600; font-size:15px; transition:background .15s,color .15s; white-space:nowrap;
+  }
+  .chips button[aria-pressed="true"]{background:var(--accent); color:#fff;}
+
+  .bw-row{display:flex; align-items:center; gap:10px; padding:14px; background:var(--surface);
+    border:1px solid var(--line); border-radius:14px; margin-block:14px;}
+  .bw-row label{color:var(--muted); font-size:14px;}
+  .bw-row input{width:96px; font-size:19px; font-weight:700; background:none; border:none;
+    border-bottom:2px solid var(--line); color:var(--ink); padding:2px 4px; text-align:center;}
+  .bw-row input:focus-visible{outline:none; border-bottom-color:var(--accent);}
+
+  .ex{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 14px; margin-bottom:12px;}
+  .ex-head{display:flex; align-items:center; gap:8px; margin-bottom:4px;}
+  .ex-head h3{font-size:17px; font-weight:700;}
+  .ex-head .del{margin-left:auto; color:var(--muted); font-size:15px; padding:8px 10px; border-radius:8px;}
+  .ex-head .del:hover{background:var(--chip); color:var(--accent);}
+  .hint{color:var(--muted); font-size:13px; margin-bottom:12px;}
+
+  .steppers{display:flex; gap:10px; align-items:stretch;}
+  .step{flex:1; display:flex; align-items:center; justify-content:space-between; gap:4px;
+    background:var(--chip); border-radius:12px; padding:6px;}
+  .step button{width:46px; height:46px; border-radius:11px; background:var(--surface); font-size:20px; font-weight:700; color:var(--ink);}
+  .step button:active{background:var(--accent-soft);}
+  .step .val{font-size:21px; font-weight:800; min-width:70px; text-align:center;}
+  .step .val small{font-size:12px; font-weight:600; color:var(--muted); margin-left:2px;}
+
+  .sets{display:flex; gap:10px; margin-top:12px; align-items:center; flex-wrap:wrap;}
+  .sets .dot{
+    width:46px; height:46px; border-radius:50%; border:2px solid var(--line);
+    font-size:14px; font-weight:700; color:var(--muted); transition:all .15s;
+  }
+  .sets .dot.done{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .sets .addset{width:auto; padding:0 14px; height:46px; border-radius:999px; border:1px dashed var(--line); color:var(--muted); font-size:13.5px;}
+  .sets .label{font-size:13px; color:var(--muted); margin-right:2px;}
+
+  .addex{width:100%; padding:14px; border:1px dashed var(--line); border-radius:14px;
+    color:var(--muted); font-size:15px; font-weight:600; margin-bottom:12px;}
+  .addform{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px;}
+  .addform .row{display:flex; gap:8px; margin-bottom:8px;}
+  .addform input[type=text]{flex:3; min-width:0;}
+  .addform input[type=number]{flex:1; min-width:56px;}
+  .addform input{background:var(--chip); border:none; border-radius:10px; padding:11px 12px; font:inherit; font-size:16px; color:var(--ink);}
+  .addform .meta{display:flex; gap:8px; align-items:center; margin-bottom:12px; color:var(--muted); font-size:13.5px; flex-wrap:wrap;}
+  .addform .meta input[type=checkbox]{width:18px; height:18px; accent-color:var(--accent);}
+  .addform .meta input[type=number]{width:56px; background:var(--chip); border:none; border-radius:8px; padding:6px 8px; font:inherit; color:var(--ink);}
+  .addform .actions{display:flex; gap:8px;}
+  .addform .actions .ok{flex:1; background:var(--accent); color:#fff; border-radius:10px; padding:12px; font-weight:700;}
+  .addform .actions .no{flex:1; background:var(--chip); color:var(--muted); border-radius:10px; padding:12px;}
+  .addform .savenote{color:var(--muted); font-size:12.5px; margin-top:8px;}
+
+  .bar{position:fixed; left:0; right:0; bottom:0; background:var(--surface);
+    border-top:1px solid var(--line); box-shadow:0 -6px 24px rgba(0,0,0,.10);
+    padding:12px 16px; padding-bottom:max(12px, env(safe-area-inset-bottom));}
+  .bar .in{max-width:560px; margin:0 auto;}
+  .bar button{width:100%; padding:16px; border-radius:14px; background:var(--accent); color:#fff;
+    font-size:17px; font-weight:800; letter-spacing:.02em;}
+  .bar button:disabled{background:var(--chip); color:var(--muted); cursor:not-allowed;}
+
+  .toast{position:fixed; left:50%; bottom:104px; transform:translateX(-50%) translateY(8px);
+    background:var(--ink); color:var(--ground); padding:10px 20px; border-radius:999px;
+    font-size:14px; font-weight:600; opacity:0; pointer-events:none; transition:all .2s; max-width:86%; text-align:center; z-index:20;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .hist-tools{display:flex; gap:8px; margin-bottom:14px;}
+  .hist-tools button{flex:1; padding:13px; border-radius:12px; background:var(--surface); border:1px solid var(--line);
+    font-weight:700; font-size:14.5px;}
+  .hentry{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px;}
+  .hentry .top{display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;}
+  .hentry .daytag{background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:13px;
+    padding:4px 11px; border-radius:999px;}
+  .hentry .when{color:var(--muted); font-size:13px;}
+  .hentry .acts{margin-left:auto; display:flex; gap:4px;}
+  .hentry .acts button{font-size:13.5px; color:var(--muted); padding:6px 10px; border-radius:8px;}
+  .hentry .acts button:hover{background:var(--chip); color:var(--accent);}
+  .hentry ul{list-style:none;}
+  .hentry li{padding-block:3px; font-size:15px;}
+  .hentry li b{font-weight:800;}
+  .hentry .bwline{margin-top:6px; color:var(--ok); font-size:14px; font-weight:600;}
+  .empty{color:var(--muted); text-align:center; padding:48px 0; font-size:14px;}
+
+  .modal{position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center;
+    justify-content:center; padding:20px; z-index:10;}
+  .modal .box{background:var(--surface); border-radius:16px; padding:18px; width:100%; max-width:480px;}
+  .modal h3{font-size:15px; margin-bottom:10px;}
+  .modal textarea{width:100%; height:180px; background:var(--chip); border:none; border-radius:10px;
+    padding:10px; font:inherit; font-size:14px; color:var(--ink); resize:vertical;}
+  .modal .row{display:flex; gap:8px; margin-top:10px;}
+  .modal .row button{flex:1; padding:12px; border-radius:10px; font-weight:700;}
+  .modal .copy{background:var(--accent); color:#fff;}
+  .modal .close{background:var(--chip); color:var(--muted);}
+  [hidden]{display:none!important;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>铁馆日志</h1>
+  <span class="date num" id="today"></span>
+</header>
+
+<div class="wrap">
+  <div class="tabs" role="tablist">
+    <button id="tab-log" role="tab" aria-selected="true">练</button>
+    <button id="tab-hist" role="tab" aria-selected="false">历史</button>
+  </div>
+
+  <section id="view-log">
+    <div class="chips" id="chips"></div>
+    <div class="bw-row">
+      <label for="bw">今日晨重（可选）</label>
+      <input id="bw" class="num" type="number" step="0.1" inputmode="decimal" placeholder="kg">
+    </div>
+    <div id="exlist"></div>
+  </section>
+
+  <section id="view-hist" hidden>
+    <div class="hist-tools">
+      <button id="btn-csv">复制全部 CSV</button>
+      <button id="btn-pair">复制上次打卡</button>
+    </div>
+    <div id="histlist"></div>
+  </section>
+</div>
+
+<div class="bar">
+  <div class="in"><button id="btn-save" disabled>保存并复制打卡</button></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="modal" hidden>
+  <div class="box">
+    <h3>自动复制不可用 — 请长按全选下面的文字</h3>
+    <textarea id="modal-ta" readonly></textarea>
+    <div class="row">
+      <button class="copy" id="modal-copy">复制</button>
+      <button class="close" id="modal-close">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "tielogger.v1";
+  var STEP_W = 2.5;
+
+  function seed(){
+    return {
+      days: [
+        {id:"chest", name:"胸", ex:[
+          {n:"平板卧推", w:65, r:7, s:4},
+          {n:"上斜哑铃卧推", w:22.5, r:8, s:4},
+          {n:"器械夹胸", w:40, r:10, s:4}
+        ]},
+        {id:"back", name:"背", ex:[
+          {n:"高位下拉", w:55, r:12, s:4},
+          {n:"坐姿划船", w:55, r:8, s:4},
+          {n:"引体向上", w:null, bw:true, r:6, s:4}
+        ]},
+        {id:"legA", name:"腿A·深蹲", ex:[
+          {n:"深蹲", w:70, r:8, s:4},
+          {n:"腿举", w:null, bw:false, r:10, s:4}
+        ]},
+        {id:"legB", name:"腿B·硬拉臀", ex:[
+          {n:"硬拉", w:null, bw:false, r:6, s:4},
+          {n:"臀推", w:null, bw:false, r:10, s:4}
+        ]},
+        {id:"shoulder", name:"肩臂", ex:[
+          {n:"坐姿推肩", w:22.5, r:8, s:4},
+          {n:"侧平举", w:12.5, r:15, s:4}
+        ]}
+      ],
+      history: [],
+      last: {}
+    };
+  }
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){ var s = JSON.parse(raw); if(s && s.days && s.history) return s; }
+    }catch(e){}
+    return seed();
+  }
+  function persist(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  }
+  var state = load();
+  var cur = 0;
+  var done = {};
+  state.days.forEach(function(d){ done[d.id] = []; });
+
+  // ---------- 工具 ----------
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function fmtDate(d){
+    var p = function(x){ return (x<10?"0":"")+x; };
+    return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+  }
+  function fmtTime(d){ var p = function(x){ return (x<10?"0":"")+x; }; return p(d.getHours())+":"+p(d.getMinutes()); }
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+  }
+  function copyText(txt, okMsg){
+    function fallback(){
+      $("modal-ta").value = txt; $("modal").hidden = false;
+      $("modal-ta").select();
+    }
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(function(){ toast(okMsg); }, fallback);
+      }else{ fallback(); }
+    }catch(e){ fallback(); }
+  }
+
+  // ---------- 打卡文本 ----------
+  function fmtSets(sets){
+    var same = sets.every(function(s){ return s.w===sets[0].w && s.r===sets[0].r; });
+    if(same) return sets[0].w+"kg×"+sets[0].r+"×"+sets.length;
+    return sets.map(function(s){ return s.w+"kg×"+s.r; }).join(", ");
+  }
+  function buildText(entry){
+    var lines = ["### "+entry.date+" · "+entry.dayName];
+    entry.entries.forEach(function(e){
+      var s = e.bw ? "自重×"+e.sets[0].r+"×"+e.sets.length : fmtSets(e.sets);
+      lines.push("- "+e.n+" "+s);
+    });
+    if(entry.bw) lines.push("晨重："+entry.bw+"kg");
+    return lines.join("\n");
+  }
+  function buildCSV(){
+    var rows = ["日期,时间,部位,动作,重量kg,次数,组序"];
+    state.history.forEach(function(h){
+      h.entries.forEach(function(e){
+        e.sets.forEach(function(s, i){
+          rows.push([h.date, h.time, h.dayName, '"'+e.n+'"', e.bw?"自重":s.w, s.r, i+1].join(","));
+        });
+      });
+    });
+    return rows.join("\n");
+  }
+
+  // ---------- 渲染：训练页 ----------
+  function renderChips(){
+    $("chips").innerHTML = state.days.map(function(d, i){
+      return '<button data-i="'+i+'" aria-pressed="'+(i===cur)+'">'+esc(d.name)+"</button>";
+    }).join("");
+  }
+  $("chips").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-i]"); if(!b) return;
+    cur = +b.dataset.i; renderChips(); renderEx();
+  });
+
+  function lastHint(ex){
+    var l = state.last[ex.n];
+    if(!l) return ex.w==null && !ex.bw ? "首次训练 — 记得把重量填上" : "暂无历史";
+    var s = l.bw ? "自重×"+l.r+"×"+l.sets : l.w+"kg×"+l.r+"×"+l.sets;
+    return "上次 "+s+" · "+l.date;
+  }
+
+  function renderEx(){
+    var d = state.days[cur];
+    var dd = done[d.id];
+    var html = d.ex.map(function(ex, xi){
+      var wDisplay = ex.bw ? "自重" : (ex.w==null ? 0 : ex.w);
+      var dots = "";
+      for(var i=0;i<ex.s;i++){
+        var isDone = i < dd.filter(function(s){ return s.n===ex.n; }).length;
+        dots += '<button class="dot'+(isDone?" done":"")+'" data-x="'+xi+'" data-s="'+i+'" aria-label="第'+(i+1)+'组">'+(isDone?"✓":(i+1))+"</button>";
+      }
+      dots += '<button class="addset" data-add="'+xi+'">＋加一组</button>';
+      var wStep = ex.bw
+        ? '<div class="step"><span class="val">自重</span><span></span></div>'
+        : '<div class="step">'+
+            '<button data-w="-1" data-x="'+xi+'" aria-label="减重量">−</button>'+
+            '<span class="val num">'+wDisplay+"<small>kg</small></span>"+
+            '<button data-w="1" data-x="'+xi+'" aria-label="加重量">＋</button>'+
+          "</div>";
+      return '<div class="ex" data-xi="'+xi+'">'+
+        '<div class="ex-head"><h3>'+esc(ex.n)+'</h3><button class="del" data-del="'+xi+'" aria-label="删除动作">✕</button></div>'+
+        '<div class="hint">'+esc(lastHint(ex))+"</div>"+
+        '<div class="steppers">'+wStep+
+          '<div class="step">'+
+            '<button data-r="-1" data-x="'+xi+'" aria-label="减次数">−</button>'+
+            '<span class="val num">'+ex.r+"<small>次</small></span>"+
+            '<button data-r="1" data-x="'+xi+'" aria-label="加次数">＋</button>'+
+          "</div></div>"+
+        '<div class="sets"><span class="label">组：</span>'+dots+"</div>"+
+      "</div>";
+    }).join("");
+    html += '<button class="addex" id="btn-addex">＋ 加动作（永久保存）</button>';
+    html += '<div class="addform" id="addform" hidden>'+
+      '<div class="row"><input type="text" id="af-n" placeholder="动作名称"><input type="number" id="af-w" placeholder="kg" inputmode="decimal"></div>'+
+      '<div class="meta"><label><input type="checkbox" id="af-bw"> 自重动作</label> · 次数 <input type="number" id="af-r" value="10"> · 组数 <input type="number" id="af-s" value="4"></div>'+
+      '<div class="actions"><button class="ok" id="af-ok">保存动作</button><button class="no" id="af-no">取消</button></div>'+
+      '<div class="savenote">保存后永久生效，以后每次练这个日都会带上它</div>'+
+    "</div>";
+    var total = dd.length;
+    $("exlist").innerHTML = html;
+    $("btn-save").disabled = total === 0;
+    $("btn-save").textContent = total === 0 ? "保存并复制打卡" : "保存并复制打卡（"+total+" 组）";
+  }
+
+  $("exlist").addEventListener("click", function(ev){
+    var d = state.days[cur];
+    var t = ev.target;
+    var b;
+    if((b = t.closest("[data-w]"))){
+      var ex = d.ex[+b.dataset.x];
+      ex.w = Math.max(0, Math.round(((ex.w||0) + (b.dataset.w==="1"?STEP_W:-STEP_W))*10)/10);
+      persist(); renderEx(); return;
+    }
+    if((b = t.closest("[data-r]"))){
+      var ex2 = d.ex[+b.dataset.x];
+      ex2.r = Math.max(1, ex2.r + (+b.dataset.r));
+      persist(); renderEx(); return;
+    }
+    if((b = t.closest(".dot"))){
+      var xi = +b.dataset.x, si = +b.dataset.s, dd2 = done[d.id];
+      var exN = d.ex[xi].n;
+      var forThis = dd2.filter(function(s){ return s.n===exN; }).length;
+      if(si < forThis){
+        // 撤销：移除该动作第 si 之后的所有组
+        var seen = 0;
+        for(var i = dd2.length-1; i >= 0; i--){
+          if(dd2[i].n === exN){ seen++; if(seen > si) dd2.splice(i,1); }
+        }
+      }else{
+        // 点任意未完成的圆点 = 把该动作补到第 si+1 组
+        var e = d.ex[xi];
+        while(dd2.filter(function(s){ return s.n===exN; }).length <= si){
+          dd2.push({w: e.bw ? 0 : (e.w||0), r: e.r, bw: !!e.bw, n: e.n});
+        }
+      }
+      renderEx(); return;
+    }
+    if((b = t.closest("[data-add]"))){
+      var e2 = d.ex[+b.dataset.add];
+      done[d.id].push({w: e2.bw ? 0 : (e2.w||0), r: e2.r, bw: !!e2.bw, n: e2.n});
+      renderEx(); return;
+    }
+    if((b = t.closest("[data-del]"))){
+      var name = d.ex[+b.dataset.del].n;
+      if(confirm("从「"+d.name+"」日删除动作「"+name+"」？（历史记录不受影响）")){
+        d.ex.splice(+b.dataset.del, 1); persist(); renderEx();
+      }
+      return;
+    }
+    if(t.id === "btn-addex"){ $("addform").hidden = false; $("af-n").focus(); }
+    if(t.id === "af-no"){ $("addform").hidden = true; }
+    if(t.id === "af-ok"){
+      var n = $("af-n").value.trim();
+      if(!n){ $("af-n").focus(); return; }
+      d.ex.push({
+        n: n,
+        w: $("af-bw").checked ? null : (parseFloat($("af-w").value) || null),
+        bw: $("af-bw").checked,
+        r: parseInt($("af-r").value,10) || 10,
+        s: Math.min(10, parseInt($("af-s").value,10) || 4)
+      });
+      persist(); renderEx(); toast("已保存 ✓ 永久生效");
+    }
+  });
+
+  // ---------- 保存 ----------
+  $("btn-save").addEventListener("click", function(){
+    var d = state.days[cur], dd = done[d.id];
+    if(!dd.length) return;
+    var byEx = {};
+    dd.forEach(function(s){
+      (byEx[s.n] = byEx[s.n] || {n:s.n, bw:s.bw, sets:[]}).sets.push({w:s.w, r:s.r});
+    });
+    var now = new Date();
+    var entry = {
+      id: now.getTime(), date: fmtDate(now), time: fmtTime(now),
+      dayId: d.id, dayName: d.name,
+      bw: parseFloat($("bw").value) || null,
+      entries: Object.keys(byEx).map(function(k){ return byEx[k]; })
+    };
+    state.history.unshift(entry);
+    entry.entries.forEach(function(e){
+      state.last[e.n] = {w: e.bw?null:e.sets[e.sets.length-1].w, r: e.sets[e.sets.length-1].r,
+        sets: e.sets.length, bw: e.bw, date: entry.date};
+    });
+    persist();
+    done[d.id] = [];
+    $("bw").value = "";
+    renderEx(); renderHist();
+    copyText(buildText(entry), "已保存 ✓ 打卡文本已复制 — 去发给你的教练");
+  });
+
+  // ---------- 历史 ----------
+  function renderHist(){
+    if(!state.history.length){
+      $("histlist").innerHTML = '<div class="empty">还没有记录 — 练完点「保存并复制」，记录会出现在这里</div>';
+      return;
+    }
+    $("histlist").innerHTML = state.history.map(function(h){
+      var lis = h.entries.map(function(e){
+        var s = e.bw ? "自重×"+e.sets[0].r+"×"+e.sets.length : fmtSets(e.sets);
+        return "<li>"+esc(e.n)+" <b class='num'>"+s+"</b></li>";
+      }).join("");
+      return '<div class="hentry"><div class="top"><span class="daytag">'+esc(h.dayName)+
+        '</span><span class="when num">'+h.date+" · "+h.time+'</span>'+
+        '<span class="acts"><button data-copy="'+h.id+'">复制</button><button data-rm="'+h.id+'">删除</button></span></div>'+
+        "<ul>"+lis+"</ul>"+
+        (h.bw ? '<div class="bwline num">晨重 '+h.bw+'kg</div>' : "")+
+      "</div>";
+    }).join("");
+  }
+  $("histlist").addEventListener("click", function(ev){
+    var b;
+    if((b = ev.target.closest("[data-copy]"))){
+      var h = state.history.find(function(x){ return x.id === +b.dataset.copy; });
+      if(h) copyText(buildText(h), "已复制 ✓");
+    }
+    if((b = ev.target.closest("[data-rm]"))){
+      if(confirm("删除这条 App 内记录？（只是 App 里的，不影响教练那边的日志）")){
+        state.history = state.history.filter(function(x){ return x.id !== +b.dataset.rm; });
+        persist(); renderHist();
+      }
+    }
+  });
+  $("btn-csv").addEventListener("click", function(){
+    if(!state.history.length){ toast("还没有数据可导出"); return; }
+    copyText(buildCSV(), "CSV 已复制 ✓ 可粘贴到 Excel");
+  });
+  $("btn-pair").addEventListener("click", function(){
+    if(!state.history.length){ toast("还没有记录"); return; }
+    copyText(buildText(state.history[0]), "已复制上次打卡 ✓");
+  });
+
+  // ---------- 标签页 / 弹窗 ----------
+  function switchTab(which){
+    var log = which === "log";
+    $("tab-log").setAttribute("aria-selected", log);
+    $("tab-hist").setAttribute("aria-selected", !log);
+    $("view-log").hidden = !log;
+    $("view-hist").hidden = log;
+    if(!log) renderHist();
+  }
+  $("tab-log").addEventListener("click", function(){ switchTab("log"); });
+  $("tab-hist").addEventListener("click", function(){ switchTab("hist"); });
+  $("modal-close").addEventListener("click", function(){ $("modal").hidden = true; });
+  $("modal-copy").addEventListener("click", function(){
+    var ta = $("modal-ta"); ta.select();
+    try{ document.execCommand("copy"); $("modal").hidden = true; toast("已复制 ✓"); }
+    catch(e){ toast("请手动长按全选复制"); }
+  });
+
+  // ---------- 启动 ----------
+  $("today").textContent = fmtDate(new Date());
+  renderChips(); renderEx(); renderHist();
+})();
+</script>
+<script>
+  // PWA 离线缓存 — 仅在 https/localhost 环境注册（本地 file:// 打开时静默跳过）
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+  }
+</script>
+</body>
+</html>
