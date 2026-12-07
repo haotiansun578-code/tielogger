@@ -1,5 +1,5 @@
 // 铁馆日志 Service Worker — 离线可用（cache-first）
-const CACHE = "tielogger-v1";
+const CACHE = "tielogger-v2";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {

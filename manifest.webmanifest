@@ -1,13 +1,13 @@
 {
-  "name": "铁馆日志",
-  "short_name": "铁馆",
+  "name": "天神健身",
+  "short_name": "天神健身",
   "description": "私人训练打卡：四分化预置动作，点选组数记录，一键导出",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#121417",
-  "theme_color": "#121417",
+  "background_color": "#14161A",
+  "theme_color": "#14161A",
   "lang": "zh-CN",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
