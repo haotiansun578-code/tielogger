@@ -164,6 +164,8 @@
   .tb-bar:last-child{margin-bottom:0;}
   .tb-bar i{display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .3s;}
   .tb-bar.pro i{background:var(--ok);}
+  .tb-bar.carb i{background:var(--accent);}
+  .tb-bar.fat i{background:var(--muted); opacity:.65;}
   .tb-bar i.full{background:var(--warn);}
   .logo{width:30px; height:30px; border-radius:8px; margin-right:9px; display:block;}
   header h1{display:flex; align-items:center;}
@@ -221,6 +223,7 @@
     <div class="addform" id="addfoodform" hidden>
       <div class="row"><input type="text" id="ff-n" placeholder="食物名称"><input type="text" id="ff-per" placeholder="份量如 100g/1碗"></div>
       <div class="row"><input type="number" id="ff-k" placeholder="千卡" inputmode="decimal"><input type="number" id="ff-p" placeholder="蛋白g" inputmode="decimal"></div>
+      <div class="row"><input type="number" id="ff-c" placeholder="碳水g" inputmode="decimal"><input type="number" id="ff-f" placeholder="脂肪g" inputmode="decimal"></div>
       <div class="actions"><button class="ok" id="ff-ok">保存食物</button><button class="no" id="ff-no">取消</button></div>
       <div class="savenote">保存后永久进入食物库</div>
     </div>
@@ -268,27 +271,27 @@
   };
   var DT_NAME = { high: "腿日·高碳", mid: "训练日·中碳", low: "休息日·低碳" };
   var FOOD_SEED = [
-    {n:"鸡蛋", per:"1个", kcal:75, pro:6, ic:"🥚"},
-    {n:"鸡胸肉", per:"100g", kcal:133, pro:31, ic:"🍗"},
-    {n:"牛肉(瘦)", per:"100g", kcal:180, pro:26, ic:"🥩"},
-    {n:"猪里脊", per:"100g", kcal:155, pro:22, ic:"🥓"},
-    {n:"虾", per:"100g", kcal:93, pro:21, ic:"🦐"},
-    {n:"三文鱼", per:"100g", kcal:200, pro:22, ic:"🐟"},
-    {n:"豆腐", per:"100g", kcal:80, pro:8, ic:"🍲"},
-    {n:"西兰花", per:"100g", kcal:34, pro:3, ic:"🥦"},
-    {n:"米饭", per:"1碗", kcal:174, pro:4, ic:"🍚"},
-    {n:"面条", per:"1碗", kcal:350, pro:10, ic:"🍜"},
-    {n:"红薯", per:"150g", kcal:130, pro:2, ic:"🍠"},
-    {n:"全麦面包", per:"1片", kcal:80, pro:4, ic:"🍞"},
-    {n:"燕麦(干)", per:"40g", kcal:150, pro:5, ic:"🥣"},
-    {n:"牛奶", per:"250ml", kcal:160, pro:8, ic:"🥛"},
-    {n:"无糖酸奶", per:"1杯", kcal:100, pro:8, ic:"🍶"},
-    {n:"蛋白粉", per:"1勺", kcal:120, pro:24, ic:"💪"},
-    {n:"香蕉", per:"1根", kcal:90, pro:1, ic:"🍌"},
-    {n:"苹果", per:"1个", kcal:80, pro:0, ic:"🍎"},
-    {n:"外卖盖饭", per:"1份", kcal:700, pro:20, ic:"🥡"},
-    {n:"奶茶", per:"1杯", kcal:500, pro:3, ic:"🧋"},
-    {n:"可乐", per:"330ml", kcal:140, pro:0, ic:"🥤"}
+    {n:"鸡蛋", per:"1个", kcal:75, pro:6, c:0.5, f:5, ic:"🥚"},
+    {n:"鸡胸肉", per:"100g", kcal:133, pro:31, c:0, f:1.5, ic:"🍗"},
+    {n:"牛肉(瘦)", per:"100g", kcal:180, pro:26, c:0, f:9, ic:"🥩"},
+    {n:"猪里脊", per:"100g", kcal:155, pro:22, c:1, f:7, ic:"🥓"},
+    {n:"虾", per:"100g", kcal:93, pro:21, c:0.5, f:1, ic:"🦐"},
+    {n:"三文鱼", per:"100g", kcal:200, pro:22, c:0, f:13, ic:"🐟"},
+    {n:"豆腐", per:"100g", kcal:80, pro:8, c:1.5, f:4.5, ic:"🍲"},
+    {n:"西兰花", per:"100g", kcal:34, pro:3, c:4, f:0.5, ic:"🥦"},
+    {n:"米饭", per:"1碗", kcal:174, pro:4, c:38, f:0.5, ic:"🍚"},
+    {n:"面条", per:"1碗", kcal:350, pro:10, c:70, f:2, ic:"🍜"},
+    {n:"红薯", per:"150g", kcal:130, pro:2, c:30, f:0.5, ic:"🍠"},
+    {n:"全麦面包", per:"1片", kcal:80, pro:4, c:13, f:1, ic:"🍞"},
+    {n:"燕麦(干)", per:"40g", kcal:150, pro:5, c:25, f:3, ic:"🥣"},
+    {n:"牛奶", per:"250ml", kcal:160, pro:8, c:12, f:8, ic:"🥛"},
+    {n:"无糖酸奶", per:"1杯", kcal:100, pro:8, c:6, f:5, ic:"🍶"},
+    {n:"蛋白粉", per:"1勺", kcal:120, pro:24, c:3, f:1.5, ic:"💪"},
+    {n:"香蕉", per:"1根", kcal:90, pro:1, c:22, f:0.5, ic:"🍌"},
+    {n:"苹果", per:"1个", kcal:80, pro:1, c:20, f:0.5, ic:"🍎"},
+    {n:"外卖盖饭", per:"1份", kcal:700, pro:20, c:90, f:25, ic:"🥡"},
+    {n:"奶茶", per:"1杯", kcal:500, pro:3, c:80, f:15, ic:"🧋"},
+    {n:"可乐", per:"330ml", kcal:140, pro:0, c:35, f:0, ic:"🥤"}
   ];
 
   function seed(){
@@ -340,6 +343,10 @@
   if(state.dayType === "train") state.dayType = "mid";   // 旧数据迁移
   if(state.dayType === "rest") state.dayType = "low";
   if(!state.dayType) state.dayType = "mid";
+  // 老数据没有碳/脂字段，补 0（防止求和出 NaN）
+  [state.foods, state.diet.items].concat(state.dietHist.map(function(d){ return d.items; })).forEach(function(list){
+    (list || []).forEach(function(x){ if(x.c == null) x.c = 0; if(x.f == null) x.f = 0; });
+  });
   var cur = 0;
   var done = {};
   state.days.forEach(function(d){ done[d.id] = []; });
@@ -625,9 +632,9 @@
     }
   }
   function dietSums(items){
-    var k = 0, p = 0;
-    items.forEach(function(x){ k += x.kcal; p += x.pro; });
-    return {kcal: Math.round(k), pro: Math.round(p)};
+    var k = 0, p = 0, c = 0, f = 0;
+    items.forEach(function(x){ k += x.kcal; p += x.pro; c += x.c || 0; f += x.f || 0; });
+    return {kcal: Math.round(k), pro: Math.round(p), carb: Math.round(c), fat: Math.round(f)};
   }
   function renderDiet(){
     $("daytype").querySelectorAll("button").forEach(function(b){
@@ -639,13 +646,16 @@
       '<div class="t"><b class="num">'+t.pro+'g</b><span>🥩 蛋白</span></div>'+
       '<div class="t"><b class="num">'+t.carb+'g</b><span>🍚 碳水·'+({high:"高",mid:"中",low:"低"}[state.dayType])+'</span></div>'+
       '<div class="t"><b class="num">'+t.fat+'g</b><span>🥑 脂肪</span></div>';
-    var kpct = Math.min(100, Math.round(s.kcal/t.kcal*100));
-    var ppct = Math.min(100, Math.round(s.pro/t.pro*100));
+    var pct = function(v, t){ return Math.min(100, Math.round(v / t * 100)); };
     $("diet-total").innerHTML =
       '<div class="tb-row"><span>🔥 热量</span><b class="num">'+s.kcal+" / "+t.kcal+' kcal</b></div>'+
-      '<div class="tb-bar"><i class="'+(s.kcal>t.kcal ? "full":"")+'" style="width:'+kpct+'%"></i></div>'+
+      '<div class="tb-bar"><i class="'+(s.kcal>t.kcal ? "full":"")+'" style="width:'+pct(s.kcal,t.kcal)+'%"></i></div>'+
+      '<div class="tb-row"><span>🍚 碳水</span><b class="num">'+s.carb+" / "+t.carb+' g</b></div>'+
+      '<div class="tb-bar carb"><i class="'+(s.carb>t.carb ? "full":"")+'" style="width:'+pct(s.carb,t.carb)+'%"></i></div>'+
       '<div class="tb-row"><span>🥩 蛋白</span><b class="num">'+s.pro+" / "+t.pro+' g</b></div>'+
-      '<div class="tb-bar pro"><i style="width:'+ppct+'%"></i></div>';
+      '<div class="tb-bar pro"><i style="width:'+pct(s.pro,t.pro)+'%"></i></div>'+
+      '<div class="tb-row"><span>🥑 脂肪</span><b class="num">'+s.fat+" / "+t.fat+' g</b></div>'+
+      '<div class="tb-bar fat"><i class="'+(s.fat>t.fat ? "full":"")+'" style="width:'+pct(s.fat,t.fat)+'%"></i></div>';
     $("foodlib").innerHTML = state.foods.map(function(f, i){
       return '<button data-f="'+i+'"><span class="fe">'+(f.ic || guessEmoji(f.n))+"</span>"+esc(f.n)+"<small>"+esc(f.per)+" · "+f.kcal+"</small></button>";
     }).join("");
@@ -657,7 +667,7 @@
       any = true;
       html += '<div class="meal"><h4>'+SLOT_IC[sl]+" "+sl+'</h4><ul>'+its.map(function(x){
         var ic = x.ic || guessEmoji(x.n);
-        return "<li><span class='fe'>"+ic+"</span>"+esc(x.n)+"（"+esc(x.per)+"）<b class='num'>"+x.kcal+" / "+x.pro+"g</b><button class='rm' data-rm-item='"+esc(x.id)+"' aria-label='删除'>✕</button></li>";
+        return "<li><span class='fe'>"+ic+"</span>"+esc(x.n)+"（"+esc(x.per)+"）<b class='num'>"+x.kcal+" · 蛋"+(x.pro||0)+" 碳"+(x.c||0)+" 脂"+(x.f||0)+"</b><button class='rm' data-rm-item='"+esc(x.id)+"' aria-label='删除'>✕</button></li>";
       }).join("")+"</ul></div>";
     });
     if(!any) html = '<div class="empty" style="padding:20px 0;">🍽️ 今天还没记 — 点上面的食物就算一份</div>';
@@ -669,20 +679,20 @@
     ["早","午","晚","加餐"].forEach(function(sl){
       var its = state.diet.items.filter(function(x){ return x.slot === sl; });
       if(!its.length) return;
-      lines.push("- "+sl+"："+its.map(function(x){ return x.n+"("+x.per+"，"+x.kcal+")"; }).join(" + "));
+      lines.push("- "+sl+"："+its.map(function(x){ return x.n+"("+x.per+"，"+x.kcal+"kcal 蛋"+(x.pro||0)+" 碳"+(x.c||0)+" 脂"+(x.f||0)+")"; }).join(" + "));
     });
-    lines.push("合计："+s.kcal+" / "+t.kcal+" kcal · 蛋白 "+s.pro+" / "+t.pro+"g");
+    lines.push("合计："+s.kcal+" / "+t.kcal+" kcal · 蛋白 "+s.pro+"/"+t.pro+"g · 碳水 "+s.carb+"/"+t.carb+"g · 脂肪 "+s.fat+"/"+t.fat+"g");
     return lines.join("\n");
   }
   function buildDietCSV(){
-    var rows = ["日期,餐,食物,份量,千卡,蛋白g"];
+    var rows = ["日期,餐,食物,份量,千卡,蛋白g,碳水g,脂肪g"];
     state.dietHist.forEach(function(d){
       d.items.forEach(function(x){
-        rows.push([d.date, x.slot, '"'+x.n+'"', '"'+x.per+'"', x.kcal, x.pro].join(","));
+        rows.push([d.date, x.slot, '"'+x.n+'"', '"'+x.per+'"', x.kcal, x.pro, x.c||0, x.f||0].join(","));
       });
     });
     state.diet.items.forEach(function(x){
-      rows.push([state.diet.date, x.slot, '"'+x.n+'"', '"'+x.per+'"', x.kcal, x.pro].join(","));
+      rows.push([state.diet.date, x.slot, '"'+x.n+'"', '"'+x.per+'"', x.kcal, x.pro, x.c||0, x.f||0].join(","));
     });
     return rows.join("\n");
   }
@@ -697,7 +707,7 @@
     var t = ev.target, b;
     if((b = t.closest("[data-f]"))){
       var f = state.foods[+b.dataset.f];
-      state.diet.items.push({id: ""+Date.now()+Math.floor(Math.random()*100), n: f.n, per: f.per, kcal: f.kcal, pro: f.pro, ic: f.ic, slot: slot()});
+      state.diet.items.push({id: ""+Date.now()+Math.floor(Math.random()*100), n: f.n, per: f.per, kcal: f.kcal, pro: f.pro, c: f.c || 0, f: f.f || 0, ic: f.ic, slot: slot()});
       state.diet.dayType = state.dayType;
       persist(); renderDiet(); return;
     }
@@ -718,7 +728,9 @@
       state.foods.push({
         n: n, per: $("ff-per").value.trim() || "1份",
         kcal: Math.round(parseFloat($("ff-k").value) || 0),
-        pro: Math.round((parseFloat($("ff-p").value) || 0)*10)/10
+        pro: Math.round((parseFloat($("ff-p").value) || 0)*10)/10,
+        c: Math.round((parseFloat($("ff-c").value) || 0)*10)/10,
+        f: Math.round((parseFloat($("ff-f").value) || 0)*10)/10
       });
       persist(); renderDiet(); toast("已保存 ✓ 永久生效");
     }
