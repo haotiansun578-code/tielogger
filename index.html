@@ -135,6 +135,28 @@
   .hentry .bwline{margin-top:6px; color:var(--ok); font-size:14px; font-weight:600;}
   .empty{color:var(--muted); text-align:center; padding:48px 0; font-size:14px;}
 
+  .daytype{display:flex; gap:8px; margin-bottom:12px;}
+  .daytype button{flex:1; padding:12px; border-radius:12px; background:var(--chip); color:var(--muted); font-weight:700; font-size:14.5px; transition:background .15s,color .15s;}
+  .daytype button[aria-pressed="true"]{background:var(--accent); color:#fff;}
+  .targets{display:flex; gap:8px; margin-bottom:12px;}
+  .targets .t{flex:1; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px 6px; text-align:center;}
+  .targets .t b{display:block; font-size:17px; font-weight:800;}
+  .targets .t span{font-size:11.5px; color:var(--muted);}
+  .foodlib{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;}
+  .foodlib button{padding:9px 13px; border-radius:999px; background:var(--chip); font-size:13.5px; max-width:100%;}
+  .foodlib button small{color:var(--muted); margin-left:5px; font-size:11.5px;}
+  .meal{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px;}
+  .meal h4{font-size:13px; color:var(--muted); margin-bottom:4px; font-weight:700;}
+  .meal ul{list-style:none;}
+  .meal li{display:flex; align-items:center; padding-block:5px; font-size:14.5px; gap:6px;}
+  .meal li b{margin-left:auto; font-weight:800; white-space:nowrap;}
+  .meal li .rm{color:var(--muted); padding:4px 8px;}
+  .meal li .rm:hover{color:var(--accent);}
+  .totalbar{background:var(--accent-soft); border-radius:14px; padding:12px 14px; margin-bottom:12px; font-weight:700; font-size:14.5px;}
+  .diet-actions{display:flex; gap:8px; margin-bottom:14px;}
+  .diet-actions button{flex:1; padding:13px; border-radius:12px; background:var(--accent); color:#fff; font-weight:800; font-size:15px;}
+  .diet-actions button.ghost{background:var(--surface); border:1px solid var(--line); color:var(--ink); flex:0 0 96px;}
+
   .modal{position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center;
     justify-content:center; padding:20px; z-index:10;}
   .modal .box{background:var(--surface); border-radius:16px; padding:18px; width:100%; max-width:480px;}
@@ -158,6 +180,7 @@
 <div class="wrap">
   <div class="tabs" role="tablist">
     <button id="tab-log" role="tab" aria-selected="true">练</button>
+    <button id="tab-diet" role="tab" aria-selected="false">吃</button>
     <button id="tab-hist" role="tab" aria-selected="false">历史</button>
   </div>
 
@@ -170,6 +193,28 @@
     <div id="exlist"></div>
   </section>
 
+  <section id="view-diet" hidden>
+    <div class="daytype" id="daytype">
+      <button data-dt="train" aria-pressed="true">训练日 · 高碳</button>
+      <button data-dt="rest" aria-pressed="false">休息日 · 低碳</button>
+    </div>
+    <div class="targets" id="diet-targets"></div>
+    <div class="totalbar" id="diet-total"></div>
+    <div class="diet-actions">
+      <button id="btn-diet-save">保存并复制今日饮食</button>
+      <button id="btn-diet-csv" class="ghost">饮食CSV</button>
+    </div>
+    <div class="foodlib" id="foodlib"></div>
+    <button class="addex" id="btn-addfood">＋ 加食物（永久保存）</button>
+    <div class="addform" id="addfoodform" hidden>
+      <div class="row"><input type="text" id="ff-n" placeholder="食物名称"><input type="text" id="ff-per" placeholder="份量如 100g/1碗"></div>
+      <div class="row"><input type="number" id="ff-k" placeholder="千卡" inputmode="decimal"><input type="number" id="ff-p" placeholder="蛋白g" inputmode="decimal"></div>
+      <div class="actions"><button class="ok" id="ff-ok">保存食物</button><button class="no" id="ff-no">取消</button></div>
+      <div class="savenote">保存后永久进入食物库</div>
+    </div>
+    <div id="meallist"></div>
+  </section>
+
   <section id="view-hist" hidden>
     <div class="hist-tools">
       <button id="btn-csv">复制全部 CSV</button>
@@ -179,7 +224,7 @@
   </section>
 </div>
 
-<div class="bar">
+<div class="bar" id="bar">
   <div class="in"><button id="btn-save" disabled>保存并复制打卡</button></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -200,6 +245,35 @@
   "use strict";
   var KEY = "tielogger.v1";
   var STEP_W = 2.5;
+
+  // 碳循环目标 — 由 工具\计算.py cycle 生成（2026-12-07，体重 76.5kg）
+  var TGT = {
+    train: { kcal: 2330, pro: 153, fat: 57, carb: 301 },
+    rest:  { kcal: 1770, pro: 153, fat: 76, carb: 118 }
+  };
+  var FOOD_SEED = [
+    {n:"鸡蛋", per:"1个", kcal:75, pro:6},
+    {n:"鸡胸肉", per:"100g", kcal:133, pro:31},
+    {n:"牛肉(瘦)", per:"100g", kcal:180, pro:26},
+    {n:"猪里脊", per:"100g", kcal:155, pro:22},
+    {n:"虾", per:"100g", kcal:93, pro:21},
+    {n:"三文鱼", per:"100g", kcal:200, pro:22},
+    {n:"豆腐", per:"100g", kcal:80, pro:8},
+    {n:"西兰花", per:"100g", kcal:34, pro:3},
+    {n:"米饭", per:"1碗", kcal:174, pro:4},
+    {n:"面条", per:"1碗", kcal:350, pro:10},
+    {n:"红薯", per:"150g", kcal:130, pro:2},
+    {n:"全麦面包", per:"1片", kcal:80, pro:4},
+    {n:"燕麦(干)", per:"40g", kcal:150, pro:5},
+    {n:"牛奶", per:"250ml", kcal:160, pro:8},
+    {n:"无糖酸奶", per:"1杯", kcal:100, pro:8},
+    {n:"蛋白粉", per:"1勺", kcal:120, pro:24},
+    {n:"香蕉", per:"1根", kcal:90, pro:1},
+    {n:"苹果", per:"1个", kcal:80, pro:0},
+    {n:"外卖盖饭", per:"1份", kcal:700, pro:20},
+    {n:"奶茶", per:"1杯", kcal:500, pro:3},
+    {n:"可乐", per:"330ml", kcal:140, pro:0}
+  ];
 
   function seed(){
     return {
@@ -243,6 +317,11 @@
     try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
   }
   var state = load();
+  // 迁移：老版本数据补默认字段
+  if(!state.foods) state.foods = FOOD_SEED.slice();
+  if(!state.diet) state.diet = {date:"", items:[]};
+  if(!state.dietHist) state.dietHist = [];
+  if(!state.dayType) state.dayType = "train";
   var cur = 0;
   var done = {};
   state.days.forEach(function(d){ done[d.id] = []; });
@@ -491,14 +570,18 @@
 
   // ---------- 标签页 / 弹窗 ----------
   function switchTab(which){
-    var log = which === "log";
-    $("tab-log").setAttribute("aria-selected", log);
-    $("tab-hist").setAttribute("aria-selected", !log);
-    $("view-log").hidden = !log;
-    $("view-hist").hidden = log;
-    if(!log) renderHist();
+    $("tab-log").setAttribute("aria-selected", which === "log");
+    $("tab-diet").setAttribute("aria-selected", which === "diet");
+    $("tab-hist").setAttribute("aria-selected", which === "hist");
+    $("view-log").hidden = which !== "log";
+    $("view-diet").hidden = which !== "diet";
+    $("view-hist").hidden = which !== "hist";
+    $("bar").hidden = which !== "log";
+    if(which === "hist") renderHist();
+    if(which === "diet") renderDiet();
   }
   $("tab-log").addEventListener("click", function(){ switchTab("log"); });
+  $("tab-diet").addEventListener("click", function(){ switchTab("diet"); });
   $("tab-hist").addEventListener("click", function(){ switchTab("hist"); });
   $("modal-close").addEventListener("click", function(){ $("modal").hidden = true; });
   $("modal-copy").addEventListener("click", function(){
@@ -507,9 +590,123 @@
     catch(e){ toast("请手动长按全选复制"); }
   });
 
+  // ---------- 饮食 ----------
+  function slot(){
+    var d = new Date(), m = d.getHours()*60 + d.getMinutes();
+    return m < 630 ? "早" : m < 870 ? "午" : m < 1230 ? "晚" : "加餐";
+  }
+  function rollDiet(){
+    var today = fmtDate(new Date());
+    if(state.diet.date && state.diet.date !== today){
+      if(state.diet.items.length){
+        state.dietHist.unshift({date: state.diet.date, dayType: state.diet.dayType || "train", items: state.diet.items});
+        if(state.dietHist.length > 60) state.dietHist.length = 60;
+      }
+      state.diet = {date: today, dayType: state.dayType, items: []};
+      persist();
+    }
+  }
+  function dietSums(items){
+    var k = 0, p = 0;
+    items.forEach(function(x){ k += x.kcal; p += x.pro; });
+    return {kcal: Math.round(k), pro: Math.round(p)};
+  }
+  function renderDiet(){
+    $("daytype").querySelectorAll("button").forEach(function(b){
+      b.setAttribute("aria-pressed", b.dataset.dt === state.dayType);
+    });
+    var t = TGT[state.dayType], s = dietSums(state.diet.items);
+    $("diet-targets").innerHTML =
+      '<div class="t"><b class="num">'+t.kcal+'</b><span>热量 kcal</span></div>'+
+      '<div class="t"><b class="num">'+t.pro+'g</b><span>蛋白</span></div>'+
+      '<div class="t"><b class="num">'+t.carb+'g</b><span>碳水·'+(state.dayType==="train"?"高":"低")+'</span></div>'+
+      '<div class="t"><b class="num">'+t.fat+'g</b><span>脂肪</span></div>';
+    var over = s.kcal > t.kcal + 100;
+    $("diet-total").innerHTML = "今日 "+s.kcal+" / "+t.kcal+" kcal"+(over ? " — 超了 ⚠" : "")+" · 蛋白 "+s.pro+" / "+t.pro+"g";
+    $("foodlib").innerHTML = state.foods.map(function(f, i){
+      return '<button data-f="'+i+'">'+esc(f.n)+"<small>"+esc(f.per)+" · "+f.kcal+"</small></button>";
+    }).join("");
+    var html = "", any = false;
+    ["早","午","晚","加餐"].forEach(function(sl){
+      var its = state.diet.items.filter(function(x){ return x.slot === sl; });
+      if(!its.length) return;
+      any = true;
+      html += '<div class="meal"><h4>'+sl+'</h4><ul>'+its.map(function(x){
+        return "<li>"+esc(x.n)+"（"+esc(x.per)+"）<b class='num'>"+x.kcal+" / "+x.pro+"g</b><button class='rm' data-rm-item='"+esc(x.id)+"' aria-label='删除'>✕</button></li>";
+      }).join("")+"</ul></div>";
+    });
+    if(!any) html = '<div class="empty" style="padding:20px 0;">今天还没记 — 点上面的食物就算一份</div>';
+    $("meallist").innerHTML = html;
+  }
+  function buildDietText(){
+    var t = TGT[state.dayType], s = dietSums(state.diet.items);
+    var lines = ["### "+state.diet.date+" · 饮食（"+(state.dayType==="train"?"训练日·高碳":"休息日·低碳")+"）"];
+    ["早","午","晚","加餐"].forEach(function(sl){
+      var its = state.diet.items.filter(function(x){ return x.slot === sl; });
+      if(!its.length) return;
+      lines.push("- "+sl+"："+its.map(function(x){ return x.n+"("+x.per+"，"+x.kcal+")"; }).join(" + "));
+    });
+    lines.push("合计："+s.kcal+" / "+t.kcal+" kcal · 蛋白 "+s.pro+" / "+t.pro+"g");
+    return lines.join("\n");
+  }
+  function buildDietCSV(){
+    var rows = ["日期,餐,食物,份量,千卡,蛋白g"];
+    state.dietHist.forEach(function(d){
+      d.items.forEach(function(x){
+        rows.push([d.date, x.slot, '"'+x.n+'"', '"'+x.per+'"', x.kcal, x.pro].join(","));
+      });
+    });
+    state.diet.items.forEach(function(x){
+      rows.push([state.diet.date, x.slot, '"'+x.n+'"', '"'+x.per+'"', x.kcal, x.pro].join(","));
+    });
+    return rows.join("\n");
+  }
+  $("view-diet").addEventListener("click", function(ev){
+    var t = ev.target, b;
+    if((b = t.closest("[data-f]"))){
+      var f = state.foods[+b.dataset.f];
+      state.diet.items.push({id: ""+Date.now()+Math.floor(Math.random()*100), n: f.n, per: f.per, kcal: f.kcal, pro: f.pro, slot: slot()});
+      state.diet.dayType = state.dayType;
+      persist(); renderDiet(); return;
+    }
+    if((b = t.closest("[data-rm-item]"))){
+      state.diet.items = state.diet.items.filter(function(x){ return x.id !== b.dataset.rmItem; });
+      persist(); renderDiet(); return;
+    }
+    if((b = t.closest("[data-dt]"))){
+      state.dayType = b.dataset.dt;
+      state.diet.dayType = state.dayType;
+      persist(); renderDiet(); return;
+    }
+    if(t.id === "btn-addfood"){ $("addfoodform").hidden = false; $("ff-n").focus(); }
+    if(t.id === "ff-no"){ $("addfoodform").hidden = true; }
+    if(t.id === "ff-ok"){
+      var n = $("ff-n").value.trim();
+      if(!n){ $("ff-n").focus(); return; }
+      state.foods.push({
+        n: n, per: $("ff-per").value.trim() || "1份",
+        kcal: Math.round(parseFloat($("ff-k").value) || 0),
+        pro: Math.round((parseFloat($("ff-p").value) || 0)*10)/10
+      });
+      persist(); renderDiet(); toast("已保存 ✓ 永久生效");
+    }
+    if(t.id === "btn-diet-save"){
+      if(!state.diet.items.length){ toast("还没记录任何食物"); return; }
+      state.dietHist = state.dietHist.filter(function(d){ return d.date !== state.diet.date; });
+      state.dietHist.unshift({date: state.diet.date, dayType: state.dayType, items: state.diet.items.slice()});
+      persist();
+      copyText(buildDietText(), "已复制 ✓ 粘贴给教练记饮食日志");
+    }
+    if(t.id === "btn-diet-csv"){
+      if(!state.dietHist.length && !state.diet.items.length){ toast("还没有数据"); return; }
+      copyText(buildDietCSV(), "饮食 CSV 已复制 ✓");
+    }
+  });
+
   // ---------- 启动 ----------
   $("today").textContent = fmtDate(new Date());
-  renderChips(); renderEx(); renderHist();
+  rollDiet();
+  renderChips(); renderEx(); renderHist(); renderDiet();
 })();
 </script>
 <script>
