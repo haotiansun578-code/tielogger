@@ -16,17 +16,17 @@
 <style>
   :root{
     --ground:#F4F4F6; --surface:#FFFFFF; --ink:#191C20; --muted:#5B6470;
-    --line:#D9DDE3; --accent:#D9480F; --accent-soft:#FBE9DF; --chip:#ECEEF1; --ok:#2B8A3E;
+    --line:#D9DDE3; --accent:#D9480F; --accent-soft:#FBE9DF; --chip:#ECEEF1; --ok:#2B8A3E; --warn:#D64545;
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
       --ground:#121417; --surface:#1B1E23; --ink:#E9ECEF; --muted:#98A2AD;
-      --line:#2C3138; --accent:#FF6B2C; --accent-soft:#2A2119; --chip:#23272E; --ok:#51CF66;
+      --line:#2C3138; --accent:#FF6B2C; --accent-soft:#2A2119; --chip:#23272E; --ok:#51CF66; --warn:#FF8787;
     }
   }
   :root[data-theme="dark"]{
     --ground:#121417; --surface:#1B1E23; --ink:#E9ECEF; --muted:#98A2AD;
-    --line:#2C3138; --accent:#FF6B2C; --accent-soft:#2A2119; --chip:#23272E; --ok:#51CF66;
+    --line:#2C3138; --accent:#FF6B2C; --accent-soft:#2A2119; --chip:#23272E; --ok:#51CF66; --warn:#FF8787;
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   html{ -webkit-text-size-adjust:100%; }
@@ -157,6 +157,17 @@
   .diet-actions button{flex:1; padding:13px; border-radius:12px; background:var(--accent); color:#fff; font-weight:800; font-size:15px;}
   .diet-actions button.ghost{background:var(--surface); border:1px solid var(--line); color:var(--ink); flex:0 0 96px;}
 
+  .fe{margin-right:6px;}
+  .tb-row{display:flex; justify-content:space-between; align-items:baseline; font-size:13.5px; margin-bottom:5px;}
+  .tb-row b{font-size:15px;}
+  .tb-bar{height:8px; background:var(--chip); border-radius:99px; overflow:hidden; margin-bottom:9px;}
+  .tb-bar:last-child{margin-bottom:0;}
+  .tb-bar i{display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .3s;}
+  .tb-bar.pro i{background:var(--ok);}
+  .tb-bar i.full{background:var(--warn);}
+  .logo{width:30px; height:30px; border-radius:8px; margin-right:9px; display:block;}
+  header h1{display:flex; align-items:center;}
+
   .modal{position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center;
     justify-content:center; padding:20px; z-index:10;}
   .modal .box{background:var(--surface); border-radius:16px; padding:18px; width:100%; max-width:480px;}
@@ -173,7 +184,7 @@
 <body>
 
 <header>
-  <h1>天神健身</h1>
+  <h1><img class="logo" src="icon-192.png" alt="" onerror="this.remove()">天神健身</h1>
   <span class="date num" id="today"></span>
 </header>
 
@@ -195,8 +206,8 @@
 
   <section id="view-diet" hidden>
     <div class="daytype" id="daytype">
-      <button data-dt="train" aria-pressed="true">训练日 · 高碳</button>
-      <button data-dt="rest" aria-pressed="false">休息日 · 低碳</button>
+      <button data-dt="train" aria-pressed="true">🏋️ 训练日 · 高碳</button>
+      <button data-dt="rest" aria-pressed="false">🛌 休息日 · 低碳</button>
     </div>
     <div class="targets" id="diet-targets"></div>
     <div class="totalbar" id="diet-total"></div>
@@ -252,51 +263,51 @@
     rest:  { kcal: 1770, pro: 153, fat: 76, carb: 118 }
   };
   var FOOD_SEED = [
-    {n:"鸡蛋", per:"1个", kcal:75, pro:6},
-    {n:"鸡胸肉", per:"100g", kcal:133, pro:31},
-    {n:"牛肉(瘦)", per:"100g", kcal:180, pro:26},
-    {n:"猪里脊", per:"100g", kcal:155, pro:22},
-    {n:"虾", per:"100g", kcal:93, pro:21},
-    {n:"三文鱼", per:"100g", kcal:200, pro:22},
-    {n:"豆腐", per:"100g", kcal:80, pro:8},
-    {n:"西兰花", per:"100g", kcal:34, pro:3},
-    {n:"米饭", per:"1碗", kcal:174, pro:4},
-    {n:"面条", per:"1碗", kcal:350, pro:10},
-    {n:"红薯", per:"150g", kcal:130, pro:2},
-    {n:"全麦面包", per:"1片", kcal:80, pro:4},
-    {n:"燕麦(干)", per:"40g", kcal:150, pro:5},
-    {n:"牛奶", per:"250ml", kcal:160, pro:8},
-    {n:"无糖酸奶", per:"1杯", kcal:100, pro:8},
-    {n:"蛋白粉", per:"1勺", kcal:120, pro:24},
-    {n:"香蕉", per:"1根", kcal:90, pro:1},
-    {n:"苹果", per:"1个", kcal:80, pro:0},
-    {n:"外卖盖饭", per:"1份", kcal:700, pro:20},
-    {n:"奶茶", per:"1杯", kcal:500, pro:3},
-    {n:"可乐", per:"330ml", kcal:140, pro:0}
+    {n:"鸡蛋", per:"1个", kcal:75, pro:6, ic:"🥚"},
+    {n:"鸡胸肉", per:"100g", kcal:133, pro:31, ic:"🍗"},
+    {n:"牛肉(瘦)", per:"100g", kcal:180, pro:26, ic:"🥩"},
+    {n:"猪里脊", per:"100g", kcal:155, pro:22, ic:"🥓"},
+    {n:"虾", per:"100g", kcal:93, pro:21, ic:"🦐"},
+    {n:"三文鱼", per:"100g", kcal:200, pro:22, ic:"🐟"},
+    {n:"豆腐", per:"100g", kcal:80, pro:8, ic:"🍲"},
+    {n:"西兰花", per:"100g", kcal:34, pro:3, ic:"🥦"},
+    {n:"米饭", per:"1碗", kcal:174, pro:4, ic:"🍚"},
+    {n:"面条", per:"1碗", kcal:350, pro:10, ic:"🍜"},
+    {n:"红薯", per:"150g", kcal:130, pro:2, ic:"🍠"},
+    {n:"全麦面包", per:"1片", kcal:80, pro:4, ic:"🍞"},
+    {n:"燕麦(干)", per:"40g", kcal:150, pro:5, ic:"🥣"},
+    {n:"牛奶", per:"250ml", kcal:160, pro:8, ic:"🥛"},
+    {n:"无糖酸奶", per:"1杯", kcal:100, pro:8, ic:"🍶"},
+    {n:"蛋白粉", per:"1勺", kcal:120, pro:24, ic:"💪"},
+    {n:"香蕉", per:"1根", kcal:90, pro:1, ic:"🍌"},
+    {n:"苹果", per:"1个", kcal:80, pro:0, ic:"🍎"},
+    {n:"外卖盖饭", per:"1份", kcal:700, pro:20, ic:"🥡"},
+    {n:"奶茶", per:"1杯", kcal:500, pro:3, ic:"🧋"},
+    {n:"可乐", per:"330ml", kcal:140, pro:0, ic:"🥤"}
   ];
 
   function seed(){
     return {
       days: [
-        {id:"chest", name:"胸", ex:[
+        {id:"chest", name:"胸", ic:"🏋️", ex:[
           {n:"平板卧推", w:65, r:7, s:4},
           {n:"上斜哑铃卧推", w:22.5, r:8, s:4},
           {n:"器械夹胸", w:40, r:10, s:4}
         ]},
-        {id:"back", name:"背", ex:[
+        {id:"back", name:"背", ic:"🧗", ex:[
           {n:"高位下拉", w:55, r:12, s:4},
           {n:"坐姿划船", w:55, r:8, s:4},
           {n:"引体向上", w:null, bw:true, r:6, s:4}
         ]},
-        {id:"legA", name:"腿A·深蹲", ex:[
+        {id:"legA", name:"腿A·深蹲", ic:"🦵", ex:[
           {n:"深蹲", w:70, r:8, s:4},
           {n:"腿举", w:null, bw:false, r:10, s:4}
         ]},
-        {id:"legB", name:"腿B·硬拉臀", ex:[
+        {id:"legB", name:"腿B·硬拉臀", ic:"🍑", ex:[
           {n:"硬拉", w:null, bw:false, r:6, s:4},
           {n:"臀推", w:null, bw:false, r:10, s:4}
         ]},
-        {id:"shoulder", name:"肩臂", ex:[
+        {id:"shoulder", name:"肩臂", ic:"💥", ex:[
           {n:"坐姿推肩", w:22.5, r:8, s:4},
           {n:"侧平举", w:12.5, r:15, s:4}
         ]}
@@ -381,7 +392,7 @@
   // ---------- 渲染：训练页 ----------
   function renderChips(){
     $("chips").innerHTML = state.days.map(function(d, i){
-      return '<button data-i="'+i+'" aria-pressed="'+(i===cur)+'">'+esc(d.name)+"</button>";
+      return '<button data-i="'+i+'" aria-pressed="'+(i===cur)+'">'+(d.ic ? d.ic+" " : "")+esc(d.name)+"</button>";
     }).join("");
   }
   $("chips").addEventListener("click", function(ev){
@@ -530,7 +541,7 @@
   // ---------- 历史 ----------
   function renderHist(){
     if(!state.history.length){
-      $("histlist").innerHTML = '<div class="empty">还没有记录 — 练完点「保存并复制」，记录会出现在这里</div>';
+      $("histlist").innerHTML = '<div class="empty">📓 还没有记录 — 练完点「保存并复制」，记录会出现在这里</div>';
       return;
     }
     $("histlist").innerHTML = state.history.map(function(h){
@@ -617,25 +628,32 @@
     });
     var t = TGT[state.dayType], s = dietSums(state.diet.items);
     $("diet-targets").innerHTML =
-      '<div class="t"><b class="num">'+t.kcal+'</b><span>热量 kcal</span></div>'+
-      '<div class="t"><b class="num">'+t.pro+'g</b><span>蛋白</span></div>'+
-      '<div class="t"><b class="num">'+t.carb+'g</b><span>碳水·'+(state.dayType==="train"?"高":"低")+'</span></div>'+
-      '<div class="t"><b class="num">'+t.fat+'g</b><span>脂肪</span></div>';
-    var over = s.kcal > t.kcal + 100;
-    $("diet-total").innerHTML = "今日 "+s.kcal+" / "+t.kcal+" kcal"+(over ? " — 超了 ⚠" : "")+" · 蛋白 "+s.pro+" / "+t.pro+"g";
+      '<div class="t"><b class="num">'+t.kcal+'</b><span>🔥 热量kcal</span></div>'+
+      '<div class="t"><b class="num">'+t.pro+'g</b><span>🥩 蛋白</span></div>'+
+      '<div class="t"><b class="num">'+t.carb+'g</b><span>🍚 碳水·'+(state.dayType==="train"?"高":"低")+'</span></div>'+
+      '<div class="t"><b class="num">'+t.fat+'g</b><span>🥑 脂肪</span></div>';
+    var kpct = Math.min(100, Math.round(s.kcal/t.kcal*100));
+    var ppct = Math.min(100, Math.round(s.pro/t.pro*100));
+    $("diet-total").innerHTML =
+      '<div class="tb-row"><span>🔥 热量</span><b class="num">'+s.kcal+" / "+t.kcal+' kcal</b></div>'+
+      '<div class="tb-bar"><i class="'+(s.kcal>t.kcal ? "full":"")+'" style="width:'+kpct+'%"></i></div>'+
+      '<div class="tb-row"><span>🥩 蛋白</span><b class="num">'+s.pro+" / "+t.pro+' g</b></div>'+
+      '<div class="tb-bar pro"><i style="width:'+ppct+'%"></i></div>';
     $("foodlib").innerHTML = state.foods.map(function(f, i){
-      return '<button data-f="'+i+'">'+esc(f.n)+"<small>"+esc(f.per)+" · "+f.kcal+"</small></button>";
+      return '<button data-f="'+i+'"><span class="fe">'+(f.ic || guessEmoji(f.n))+"</span>"+esc(f.n)+"<small>"+esc(f.per)+" · "+f.kcal+"</small></button>";
     }).join("");
     var html = "", any = false;
+    var SLOT_IC = {"早":"🌞", "午":"🌤️", "晚":"🌙", "加餐":"🍪"};
     ["早","午","晚","加餐"].forEach(function(sl){
       var its = state.diet.items.filter(function(x){ return x.slot === sl; });
       if(!its.length) return;
       any = true;
-      html += '<div class="meal"><h4>'+sl+'</h4><ul>'+its.map(function(x){
-        return "<li>"+esc(x.n)+"（"+esc(x.per)+"）<b class='num'>"+x.kcal+" / "+x.pro+"g</b><button class='rm' data-rm-item='"+esc(x.id)+"' aria-label='删除'>✕</button></li>";
+      html += '<div class="meal"><h4>'+SLOT_IC[sl]+" "+sl+'</h4><ul>'+its.map(function(x){
+        var ic = x.ic || guessEmoji(x.n);
+        return "<li><span class='fe'>"+ic+"</span>"+esc(x.n)+"（"+esc(x.per)+"）<b class='num'>"+x.kcal+" / "+x.pro+"g</b><button class='rm' data-rm-item='"+esc(x.id)+"' aria-label='删除'>✕</button></li>";
       }).join("")+"</ul></div>";
     });
-    if(!any) html = '<div class="empty" style="padding:20px 0;">今天还没记 — 点上面的食物就算一份</div>';
+    if(!any) html = '<div class="empty" style="padding:20px 0;">🍽️ 今天还没记 — 点上面的食物就算一份</div>';
     $("meallist").innerHTML = html;
   }
   function buildDietText(){
@@ -661,11 +679,18 @@
     });
     return rows.join("\n");
   }
+  function guessEmoji(n){
+    var m = [["鸡蛋","🥚"],["蛋白","💪"],["蛋","🥚"],["鸡","🍗"],["牛","🥩"],["猪","🥓"],["虾","🦐"],["鱼","🐟"],
+             ["豆腐","🍲"],["米","🍚"],["饭","🍚"],["面","🍜"],["粉","🍜"],["薯","🍠"],["面包","🍞"],["麦","🥣"],
+             ["酸奶","🥛"],["奶","🥛"],["茶","🧋"],["可乐","🥤"],["饮","🥤"],["果","🍎"],["蕉","🍌"],["菜","🥦"],["汤","🍲"],["粥","🥣"]];
+    for(var i=0;i<m.length;i++){ if(n.indexOf(m[i][0]) >= 0) return m[i][1]; }
+    return "🍽️";
+  }
   $("view-diet").addEventListener("click", function(ev){
     var t = ev.target, b;
     if((b = t.closest("[data-f]"))){
       var f = state.foods[+b.dataset.f];
-      state.diet.items.push({id: ""+Date.now()+Math.floor(Math.random()*100), n: f.n, per: f.per, kcal: f.kcal, pro: f.pro, slot: slot()});
+      state.diet.items.push({id: ""+Date.now()+Math.floor(Math.random()*100), n: f.n, per: f.per, kcal: f.kcal, pro: f.pro, ic: f.ic, slot: slot()});
       state.diet.dayType = state.dayType;
       persist(); renderDiet(); return;
     }
