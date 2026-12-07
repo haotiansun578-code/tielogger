@@ -657,7 +657,7 @@
       '<div class="tb-row"><span>🥑 脂肪</span><b class="num">'+s.fat+" / "+t.fat+' g</b></div>'+
       '<div class="tb-bar fat"><i class="'+(s.fat>t.fat ? "full":"")+'" style="width:'+pct(s.fat,t.fat)+'%"></i></div>';
     $("foodlib").innerHTML = state.foods.map(function(f, i){
-      return '<button data-f="'+i+'"><span class="fe">'+(f.ic || guessEmoji(f.n))+"</span>"+esc(f.n)+"<small>"+esc(f.per)+" · "+f.kcal+"</small></button>";
+      return '<button data-f="'+i+'"><span class="fe">'+(f.ic || guessEmoji(f.n))+"</span>"+esc(f.n)+"<small>"+esc(f.per)+" · "+f.kcal+"kcal · 蛋"+(f.pro||0)+" 碳"+(f.c||0)+" 脂"+(f.f||0)+"</small></button>";
     }).join("");
     var html = "", any = false;
     var SLOT_IC = {"早":"🌞", "午":"🌤️", "晚":"🌙", "加餐":"🍪"};
