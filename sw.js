@@ -1,5 +1,5 @@
 // 天神健身 Service Worker — 页面网络优先（始终最新），静态资源缓存优先（离线可用）
-const CACHE = "tielogger-v3";
+const CACHE = "tielogger-v4";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
